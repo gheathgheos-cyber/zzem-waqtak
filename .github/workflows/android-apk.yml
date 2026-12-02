@@ -1,0 +1,54 @@
+
+name: Build Nazzem Waqtak APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Extract project
+        run: |
+          unzip -q nazzem_waqtak_source_project.zip -d extracted
+
+      - name: Create Android project
+        run: flutter create --platforms=android --org com.nazzemwaqtak --project-name nazzem_waqtak build_project
+
+      - name: Apply app source
+        run: |
+          cp extracted/nazzem_waqtak_project/nazzem_waqtak_flutter/pubspec.yaml build_project/pubspec.yaml
+          rm -rf build_project/lib
+          cp -R extracted/nazzem_waqtak_project/nazzem_waqtak_flutter/lib build_project/lib
+
+      - name: Get packages
+        working-directory: build_project
+        run: flutter pub get
+
+      - name: Build APK
+        working-directory: build_project
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nazzem-waqtak-android-apk
+          path: build_project/build/app/outputs/flutter-apk/app-release.apk
+          
