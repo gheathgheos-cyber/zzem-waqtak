@@ -3,6 +3,9 @@ name: Build Nazzem Waqtak APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -26,17 +29,22 @@ jobs:
           channel: stable
 
       - name: Extract project
+        run: unzip -q nazzem_waqtak_source_project.zip -d extracted
+
+      - name: Find app source
         run: |
-          unzip -q nazzem_waqtak_source_project.zip -d extracted
+          APP_DIR=$(find extracted -type f -path '*/nazzem_waqtak_flutter/pubspec.yaml' -print -quit | sed 's|/pubspec.yaml$||')
+          echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
+          test -n "$APP_DIR"
 
       - name: Create Android project
         run: flutter create --platforms=android --org com.nazzemwaqtak --project-name nazzem_waqtak build_project
 
       - name: Apply app source
         run: |
-          cp extracted/nazzem_waqtak_project/nazzem_waqtak_flutter/pubspec.yaml build_project/pubspec.yaml
+          cp "$APP_DIR/pubspec.yaml" build_project/pubspec.yaml
           rm -rf build_project/lib
-          cp -R extracted/nazzem_waqtak_project/nazzem_waqtak_flutter/lib build_project/lib
+          cp -R "$APP_DIR/lib" build_project/lib
 
       - name: Get packages
         working-directory: build_project
